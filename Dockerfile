@@ -12,22 +12,20 @@ COPY . .
 RUN npm run build
 
 # ── Stage 2: Serve ────────────────────────────────────────────────────────────
-FROM nginx:alpine AS server
+# Runs without root, on port 8080
+FROM nginxinc/nginx-unprivileged:1.30-alpine AS server
 
 ENV NODE_ENV=production
 
-# Remove default nginx config
-RUN rm /etc/nginx/conf.d/default.conf
-
-# Copy custom nginx config
+# Copy custom nginx config (it replaces the image's own, including conf.d)
 COPY nginx.conf /etc/nginx/nginx.conf
 
 # Copy built static files from builder stage
 COPY --from=builder /app/build /usr/share/nginx/html
 
 HEALTHCHECK --interval=30s --timeout=5s --retries=3 --start-period=10s \
-	CMD wget -q -O /dev/null http://127.0.0.1/ || exit 1
+	CMD wget -q -O /dev/null http://127.0.0.1:8080/ || exit 1
 
-EXPOSE 80
+EXPOSE 8080
 
 CMD ["nginx", "-g", "daemon off;"]
